@@ -75,7 +75,6 @@ nav a{position:relative}nav a.new::after{content:'';position:absolute;top:3px;in
 #head h1{height:100%;margin:0;border:0;border-radius:0;box-shadow:none;display:flex;gap:6px;align-items:flex-end;justify-content:center;padding:0 8px 14px}
 #head #hdr{width:100%;height:100%;object-fit:cover;border-radius:0}
 #head h1{align-items:center;padding-bottom:0}
-#rename{display:none}
 </style>
 </head>
 <body>
@@ -134,7 +133,7 @@ async function save(col,id,data){
   catch(e){note('לא נשמר. בדוק את החיבור לאינטרנט ואת הגדרות Firebase.');return false}
 }
 const myMember=()=>S.members[me];
-function needName(){if(myMember())return false;location.hash='#home';note('קודם כתוב את השם שלך ולחץ שמור.');$('name').focus();return true}
+function needName(){if(myMember())return false;location.hash='#home';note('קודם בחר כינוי.');$('name').focus();return true}
 
 let sending=false;
 async function report(k){
@@ -274,19 +273,7 @@ render();
   try{
     firebase.initializeApp(firebaseConfig);
     me=(await firebase.auth().signInAnonymously()).user.uid;
-    const fs=firebase.firestore();
-    let code='',invite=null;try{code=localStorage.getItem('invite')||''}catch(e){}
-    for(;;){
-      if(code&&!code.includes('/')){const d=await fs.collection('invites').doc(code).get();if(d.exists){invite=d.data();break}}
-      code=prompt(code?'הקוד לא מוכר. נסה שוב:':'הקלד את הקוד האישי שקיבלת:');
-      if(code===null){note('צריך קוד אישי כדי להיכנס. פתח את האפליקציה מחדש.');return}
-      code=code.trim();
-    }
-    try{localStorage.setItem('invite',code)}catch(e){}
-    await fs.collection('access').doc(me).set({code});
-    const root=fs.collection('groups').doc(invite.group);
-    const mineRef=root.collection('members').doc(me),old=(await mineRef.get()).data();
-    await mineRef.set({status:'free',...old,name:invite.name});
+    const root=firebase.firestore().collection('groups').doc('motzash-2027');
     db={doc:p=>{const[c,i]=p.split('/');return root.collection(c).doc(i)},collection:c=>root.collection(c)};
     note('');
     for(const col of Object.keys(S)){
