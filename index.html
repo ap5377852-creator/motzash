@@ -161,9 +161,13 @@ body.inchat #note{display:none}
 #send:disabled{opacity:.4}
 #friends:not([hidden]){flex-wrap:wrap;overflow:visible;max-height:96px;overflow-y:auto;gap:8px}
 #friends button{padding:9px 16px;font-size:1rem}
-#chatv #text{border-radius:999px;padding-inline:20px;min-height:46px}
+#chatv #text{border-radius:999px;border:1.5px solid #17223b;padding-inline:20px;min-height:46px}
 .spot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:1.15rem}
 .spot button{padding:4px 10px;font-size:.8rem;background:none;border:1px solid var(--line);border-radius:8px;color:#55607a}
+body.inchat nav{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom,0px))}
+body.inchat nav a{padding-top:7px;padding-bottom:7px}
+#chatv.card:not([hidden]){bottom:calc(42px + env(safe-area-inset-bottom,0px));padding-bottom:1px;gap:4px}
+#chatv>p{line-height:1.1;font-size:.6rem}
 </style>
 </head>
 <body>
