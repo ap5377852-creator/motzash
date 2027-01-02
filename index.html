@@ -186,6 +186,13 @@ body.inchat nav a{padding-top:7px;padding-bottom:7px}
 #table .who .face{width:52px;height:52px;font-size:1.4rem}
 #table .seat .who img:not(.face){width:26px;height:22px;border-radius:7px;margin-inline-start:-14px}
 #table .seat .who b{font-size:1.1rem;margin-inline-start:-10px}
+#clearChat{display:none;align-self:flex-start;padding:4px 10px;font-size:.75rem;background:#fff;color:#c93d22;border:1px solid #c93d22;border-radius:12px}
+body.admin #clearChat{display:block}
+body.admin #log .msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#helloName{cursor:default;user-select:none;-webkit-user-select:none}
+#uidCard:not([hidden]){position:fixed;z-index:30;inset-inline:16px;top:25%;max-width:420px;margin:auto;background:#fff;color:#17223b;border:2px solid #c9a236;border-radius:18px;padding:18px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+#code{width:100%;text-align:center;font-size:1.3rem}
+#uidCard button{margin:0 4px;padding:10px 18px}
 </style>
 </head>
 <body>
@@ -204,7 +211,7 @@ body.inchat nav a{padding-top:7px;padding-bottom:7px}
 </div>
 <div id="chatv" class="card" hidden>
 <select id="to" aria-label="עם מי לדבר"></select>
-<div id="friends"></div>
+<div id="friends"></div><button id="clearChat">🗑️ נקה צ’אט</button>
 <div id="log"></div>
 <div class="add"><input id="text" maxlength="300" placeholder="כתוב הודעה" aria-label="הודעה"><button id="send" aria-label="שלח" title="שלח"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M2.01 21 23 12 2.01 3 2 10l15 2-15 2z"/></svg></button></div>
 <p style="font-size:.75rem">הצ’אט האישי אינו מוצפן.</p>
@@ -229,6 +236,7 @@ body.inchat nav a{padding-top:7px;padding-bottom:7px}
 </div>
 </div>
 </main>
+<div id="uidCard" hidden><p>כניסת מנהל</p><input id="code" type="password" inputmode="numeric" placeholder="קוד" aria-label="קוד מנהל"><p id="codeMsg"></p><button id="saveCode">כניסה</button><button id="closeUid">סגור</button></div>
 <div class="card" id="nameCard" hidden><h2>בחר דמות 👋</h2><p>אפשר לשנות את השם.</p><div id="avatars"></div><p id="nameErr" style="color:#c93d22"></p><div class="add"><input id="name" maxlength="20" placeholder="השם שלך" aria-label="השם שלך"><button id="saveName">שמור</button></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -278,7 +286,29 @@ $('sendWhere').onclick=async()=>{
   sending=false;
 };
 $('where').onkeydown=e=>{if(e.key==='Enter')$('sendWhere').click()};
-let ready=false,editing=false,pickedAv=null;
+let ready=false,editing=false,pickedAv=null,isAdmin=false;
+$('closeUid').onclick=()=>{$('uidCard').hidden=true};
+$('saveCode').onclick=async()=>{
+  try{await firebase.firestore().collection('admins').doc(me).set({code:$('code').value.trim()});await checkAdmin();$('codeMsg').textContent=isAdmin?'אתה מנהל ✅':'לא הצליח.'}
+  catch(e){$('codeMsg').textContent='קוד שגוי.'}
+};
+// the admin code is checked only by the Firestore rules, never in this file
+async function checkAdmin(){
+  let ok=false;
+  try{ok=(await firebase.firestore().collection('admins').doc(me).get()).exists}catch(e){}
+  if(ok!==isAdmin){isAdmin=ok;document.body.classList.toggle('admin',ok);chat()}
+}
+setTimeout(checkAdmin,2500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkAdmin()});
+let taps=0,tapTimer;
+$('helloName').onclick=()=>{
+  clearTimeout(tapTimer);tapTimer=setTimeout(()=>taps=0,3000);
+  if(++taps<5||!me)return;taps=0;
+  $('codeMsg').textContent=isAdmin?'אתה כבר מנהל ✅':'';$('code').value='';$('uidCard').hidden=false;
+};
+async function removeMessages(ids){
+  for(const id of ids){await drop('messages',id);if(S.messages[id]&&!db)delete S.messages[id]}
+  chat();
+}
 function face(u){
   const x=S.members[u],a=AV[x?.av];
   if(!a)return el('span',(x?.name||'ח')[0],'face letter');
@@ -426,7 +456,13 @@ window.addEventListener('hashchange',route);route();
 function chat(){
   const to=$('to').value,log=$('log');
   const list=Object.values(S.messages).filter(x=>to==='all'?x.to==='all':(x.from===me&&x.to===to)||(x.from===to&&x.to===me)).sort((a,b)=>a.at-b.at);
-  log.replaceChildren(...list.map(x=>{const d=el('div','','msg'+(x.from===me?' mine':''));d.append(el('strong',S.members[x.from]?.name||'חבר'),el('span',x.text),el('small',new Date(x.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})));const line=el('div','','line'+(x.from===me?' mine':''));line.append(face(x.from),d);return line}));
+  log.replaceChildren(...list.map(x=>{const d=el('div','','msg'+(x.from===me?' mine':''));d.append(el('strong',S.members[x.from]?.name||'חבר'),el('span',x.text),el('small',new Date(x.at).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})));const line=el('div','','line'+(x.from===me?' mine':''));line.append(face(x.from),d);
+    d.oncontextmenu=e=>{if(!isAdmin)return;e.preventDefault();const id=Object.keys(S.messages).find(k=>S.messages[k]===x);if(id&&confirm('למחוק את ההודעה?'))removeMessages([id])};
+    return line}));
+  $('clearChat').onclick=()=>{
+    const ids=Object.keys(S.messages).filter(k=>list.includes(S.messages[k]));
+    if(isAdmin&&ids.length&&confirm('למחוק את כל '+ids.length+' ההודעות בצ’אט הזה? אי אפשר להחזיר.'))removeMessages(ids);
+  };
   if(!list.length)log.append(el('p','אין הודעות. תתחיל אתה.'));
   log.scrollTop=log.scrollHeight;
   badges();
